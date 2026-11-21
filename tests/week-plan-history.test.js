@@ -81,7 +81,7 @@ const setupStorage = () => {
     // plan v5. Tydzień 26 ma jeszcze zapisany plan v3, więc migracja musi
     // przepiąć jego dane, a tydzień 27 (15.11.2026) jest już pusty i dostaje v5.
     const startSunday = new Date(2026, 4, 10, 0, 0, 0, 0).getTime();
-    const weeks = Array.from({ length: 28 }, () => ({}));
+    const weeks = Array.from({ length: 29 }, () => ({}));
 
     // Tydzień 1: stary plan z Incline Dumbbell Press (4 serie) i wiosłowaniami
     // po 4 serie, dane PULL jeszcze w nowym układzie po migracji v74.
@@ -120,8 +120,17 @@ const setupStorage = () => {
         d2_e7: set(65, 9, 4),
     };
 
-    // Tydzień 28 (15.11.2026): plan v5 — pusty, bo dopiero się zaczyna.
-    weeks[27] = {};
+    // Tydzień 28 (15.11.2026): plan v6. Serie nowych ćwiczeń stoją pod tymi
+    // samymi indeksami co w v5, więc migracja nie może ich przesunąć.
+    weeks[27] = {
+        d1_e5: set(24, 10, 3),
+        d1_e5_note: "nowy hammer",
+        d3_e5: set(18, 9, 3),
+        d3_e5_note: "nowy triceps"
+    };
+
+    // v3 migracja przepina ostatni tydzień — niech trafi pusty tydzień 29.
+    weeks[28] = {};
 
     const fixture = {
         currentWeekIndex: 26,
@@ -246,34 +255,49 @@ describe("historyczny plan Kuby per tydzień", () => {
         expect(names(saved.weekPlans[25])).not.toContain("Face Pull");
     });
 
-    it("od 8.11 obowiązuje plan v5 i przepina dane bieżącego tygodnia", () => {
+    it("od 8.11 obowiązuje v5, a od 15.11 v6 z nowymi ćwiczeniami", () => {
         const names = (week) => week.flatMap((d) => d.exercises.map((ex) => ex.name));
         const current = names(saved.weekPlans[26]);
         const next = names(saved.weekPlans[27]);
 
+        // Tydzień 8.11 zostaje na v5.
         expect(current).toContain("Incline Hammer Curl");
+        expect(current).toContain("Incline Skull Crushers");
         expect(current).toContain("Hyperextension [SS]");
         expect(current).not.toContain("Incline Hammer Curl [SS]");
-        expect(next).toContain("Incline Hammer Curl");
+
+        // Tydzień 15.11 dostaje v6, ale serie zostają pod tymi samymi indeksami.
+        expect(next).toContain("Cable Hammer Curl");
+        expect(next).toContain("Overhead Cable Extension");
         expect(next).toContain("Hyperextension [SS]");
-        expect(next).not.toContain("Incline Hammer Curl [SS]");
+        expect(next).not.toContain("Incline Hammer Curl");
+        expect(next).not.toContain("Incline Skull Crushers");
 
         expect(saved.weekPlans[26][1].exercises[4].name).toBe("EZ-bar Reverse Curl");
         expect(saved.weekPlans[26][1].exercises[5].name).toBe("Incline Hammer Curl");
         expect(saved.weekPlans[26][1].exercises[5].reps).toBe("8-12");
         expect(saved.weekPlans[26][1].exercises[6].name).toBe("Barbell Wrist Curl");
         expect(saved.weekPlans[26][2].exercises[6].name).toBe("Hyperextension [SS]");
+        expect(saved.weekPlans[26][3].exercises[5].name).toBe("Incline Skull Crushers");
+        expect(saved.weekPlans[26][3].exercises[5].reps).toBe("8-10");
+
         expect(saved.weekPlans[27][1].exercises[4].name).toBe("EZ-bar Reverse Curl");
-        expect(saved.weekPlans[27][1].exercises[5].name).toBe("Incline Hammer Curl");
+        expect(saved.weekPlans[27][1].exercises[5].name).toBe("Cable Hammer Curl");
+        expect(saved.weekPlans[27][1].exercises[5].sets).toBe(3);
         expect(saved.weekPlans[27][1].exercises[5].reps).toBe("8-12");
+        expect(saved.weekPlans[27][1].exercises[5].tag).toBe("BICEPS");
         expect(saved.weekPlans[27][2].exercises[6].name).toBe("Hyperextension [SS]");
+        expect(saved.weekPlans[27][3].exercises[5].name).toBe("Overhead Cable Extension");
+        expect(saved.weekPlans[27][3].exercises[5].sets).toBe(3);
+        expect(saved.weekPlans[27][3].exercises[5].reps).toBe("8-12");
+        expect(saved.weekPlans[27][3].exercises[5].tag).toBe("TRICEPS");
 
         const rdl = saved.weekPlans[26][2].exercises.find((ex) => /^RDL/i.test(ex.name));
         expect(rdl.tag).toBe("HAM");
         expect(saved.weekPlans[27][2].exercises.some((ex) => ex.tag === "LEGS")).toBe(false);
 
-        // Barbell Wrist Curl przenosi się z PULL e5 na e6, a nowy Incline
-        // Hammer Curl na e5 nie dziedziczy po nim danych.
+        // Barbell Wrist Curl przenosi się z PULL e5 na e6, a Incline Hammer
+        // na e5 nie dziedziczy po nim danych.
         expect(saved.weeks[26].d1_e5).toBeUndefined();
         expect(saved.weeks[26].d1_e5_note).toBeUndefined();
         expect(saved.weeks[26].d1_e6[0].kg).toBe(30);
@@ -283,6 +307,12 @@ describe("historyczny plan Kuby per tydzień", () => {
         expect(saved.weeks[26].d2_e6).toBeUndefined();
         expect(saved.weeks[26].d2_e6_note).toBeUndefined();
         expect(saved.weeks[26].d2_e7[0].kg).toBe(65);
+
+        // v6 nie przesuwa zapisanych serii nowych ćwiczeń.
+        expect(saved.weeks[27].d1_e5[0].kg).toBe(24);
+        expect(saved.weeks[27].d1_e5_note).toBe("nowy hammer");
+        expect(saved.weeks[27].d3_e5[0].kg).toBe(18);
+        expect(saved.weeks[27].d3_e5_note).toBe("nowy triceps");
 
         const sets = (plan) =>
             plan.reduce((sum, day) => sum + day.exercises.reduce((s, ex) => s + ex.sets, 0), 0);
@@ -365,9 +395,16 @@ describe("historyczny plan Kuby per tydzień", () => {
         expect(saved.weekPlans[19][0].exercises[0].name).toBe("Incline Smith Machine Press");
     });
 
-    it("v5_now przenosi plan na bieżący tydzień i przepina dane v3 oraz v4", async () => {
+    it("v5_now przenosi plan na bieżący tydzień, a v6 podmienia nazwy", async () => {
         const fixture = globalThis.__kubaFixture;
         const v5Plan = JSON.parse(JSON.stringify(saved.weekPlans[27]));
+
+        // Cofamy nazwy do stanu v5, żeby sprawdzić obie migracje pod rząd.
+        v5Plan[1].exercises[5].name = "Incline Hammer Curl";
+        v5Plan[1].exercises[5].reps = "8-12";
+        v5Plan[3].exercises[5].name = "Incline Skull Crushers";
+        v5Plan[3].exercises[5].reps = "8-10";
+
         const v5Pull = v5Plan[1].exercises;
         const oldV4Plan = JSON.parse(JSON.stringify(v5Plan));
 
@@ -413,17 +450,20 @@ describe("historyczny plan Kuby per tydzień", () => {
 
         expect(saved.migrations.kuba_plan_v5).toBe(true);
         expect(saved.migrations.kuba_plan_v5_now).toBe(true);
+        expect(saved.migrations.kuba_plan_v6).toBe(true);
         expect(saved.customPlan[1][4].name).toBe("EZ-bar Reverse Curl");
-        expect(saved.customPlan[1][5].name).toBe("Incline Hammer Curl");
+        expect(saved.customPlan[1][5].name).toBe("Cable Hammer Curl");
         expect(saved.customPlan[1][5].reps).toBe("8-12");
         expect(saved.customPlan[2].map((ex) => ex.name)).toContain("Hyperextension [SS]");
         expect(saved.customPlan[2].map((ex) => ex.name)).not.toContain("Incline Hammer Curl [SS]");
 
         expect(saved.weekPlans[26][1].exercises[5].name).toBe("Incline Hammer Curl");
         expect(saved.weekPlans[26][2].exercises[6].name).toBe("Hyperextension [SS]");
+        expect(saved.weekPlans[26][3].exercises[5].name).toBe("Incline Skull Crushers");
         expect(saved.weekPlans[27][1].exercises[4].name).toBe("EZ-bar Reverse Curl");
-        expect(saved.weekPlans[27][1].exercises[5].name).toBe("Incline Hammer Curl");
+        expect(saved.weekPlans[27][1].exercises[5].name).toBe("Cable Hammer Curl");
         expect(saved.weekPlans[27][2].exercises[6].name).toBe("Hyperextension [SS]");
+        expect(saved.weekPlans[27][3].exercises[5].name).toBe("Overhead Cable Extension");
 
         // v3 -> v5: Wrist Curl z e5 trafia na e6, a stary Incline Hammer [SS]
         // z LEGS nie dziedziczy danych po Hyperextension.

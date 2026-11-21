@@ -96,7 +96,7 @@ describe("plan per tydzień", () => {
         expect(html).not.toContain("Face Pull");
     });
 
-    it("bieżący tydzień (8.11) i następny (15.11) pokazują plan v5", () => {
+    it("tydzień 8.11 pokazuje v5, a 15.11 już v6", () => {
         window.navigateTo("plan");
         window.setWeek(2);
         let html = document.getElementById("screen-plan").innerHTML;
@@ -104,13 +104,16 @@ describe("plan per tydzień", () => {
         expect(html).toContain("Face Pull");
         expect(html).not.toContain("Seated Cable Row");
         expect(html).toContain("Incline Hammer Curl");
+        expect(html).toContain("Incline Skull Crushers");
         expect(html).not.toContain("Incline Hammer Curl [SS]");
         expect(html).toContain("Hyperextension [SS]");
 
         window.setWeek(3);
         html = document.getElementById("screen-plan").innerHTML;
-        expect(html).toContain("Incline Hammer Curl");
-        expect(html).not.toContain("Incline Hammer Curl [SS]");
+        expect(html).toContain("Cable Hammer Curl");
+        expect(html).toContain("Overhead Cable Extension");
+        expect(html).not.toContain("Incline Hammer Curl");
+        expect(html).not.toContain("Incline Skull Crushers");
         expect(html).toContain("Hyperextension [SS]");
     });
 

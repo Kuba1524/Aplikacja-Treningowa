@@ -78,7 +78,8 @@ const makePlan = (baseDays, days) =>
 
 const makeKubaPlan = (days) => makePlan(PLAN_BARTEK_V1, days);
 
-// PUSH i UPPER z planu v3 zostają bez zmian również w v5.
+// PUSH z planu v3 zostaje bez zmian. UPPER poniżej jest wersją historyczną —
+// od 15.11.2026 (v6) ostatnie ćwiczenie zastępuje Overhead Cable Extension.
 const KUBA_PUSH_V3 = [
     { name: "Incline Smith Machine Press", sets: 3, reps: "6-8", tag: "CHEST" },
     { name: "Seated Dumbbell OHP", sets: 3, reps: "6-10", tag: "SHOULDER" },
@@ -98,11 +99,12 @@ const KUBA_UPPER_V3 = [
     { name: "Cable Crunch", sets: 3, reps: "8-12", tag: "CORE" }
 ];
 
-// Plan Kuby v5 (poprawka v4) — obowiązuje od niedzieli 8.11.2026.
-// PUSH i UPPER zostają bez zmian; Incline Hammer Curl jest w PULL zaraz po
-// EZ-bar Reverse Curl, a w nogach zamiast niego jest Hyperextension.
+// Plan Kuby v5 (poprawka v4) obowiązywał od niedzieli 8.11.2026 do 14.11.2026.
+// PULL trzymamy jako historyczny, żeby migracja v6 mogła rozpoznać stare nazwy.
+// Od 15.11.2026 wchodzi v6: Cable Hammer Curl w PULL i Overhead Cable
+// Extension w UPPER (obydwa 3 x 8-12).
 const KUBA_PUSH = KUBA_PUSH_V3.map((ex) => ({ ...ex }));
-const KUBA_PULL = [
+const KUBA_PULL_V5 = [
     { name: "Weighted Pull Ups", sets: 3, reps: "6-8", tag: "BACK" },
     { name: "Single-Arm Cable Row", sets: 3, reps: "8-10", tag: "BACK" },
     { name: "Reverse Peck Deck", sets: 2, reps: "8-12", tag: "REAR" },
@@ -111,6 +113,11 @@ const KUBA_PULL = [
     { name: "Incline Hammer Curl", sets: 3, reps: "8-12", tag: "BICEPS" },
     { name: "Barbell Wrist Curl", sets: 3, reps: "10-15", tag: "FOREARMS" }
 ];
+const KUBA_PULL = KUBA_PULL_V5.map((ex, idx) =>
+    idx === 5
+        ? { name: "Cable Hammer Curl", sets: 3, reps: "8-12", tag: "BICEPS" }
+        : { ...ex }
+);
 const KUBA_LEGS = [
     { name: "RDL", sets: 3, reps: "6-10", tag: "HAM" },
     { name: "Hack Squat / Leg Press", sets: 3, reps: "6-10", tag: "QUADS" },
@@ -121,7 +128,11 @@ const KUBA_LEGS = [
     { name: "Hyperextension [SS]", sets: 2, reps: "10-12", tag: "HAM" },
     { name: "Calf Raises [SS]", sets: 4, reps: "10-12", tag: "CALVES" }
 ];
-const KUBA_UPPER = KUBA_UPPER_V3.map((ex) => ({ ...ex }));
+const KUBA_UPPER = KUBA_UPPER_V3.map((ex, idx) =>
+    idx === 5
+        ? { name: "Overhead Cable Extension", sets: 3, reps: "8-12", tag: "TRICEPS" }
+        : { ...ex }
+);
 
 const PLAN_KUBA = makeKubaPlan([KUBA_PUSH, KUBA_PULL, KUBA_LEGS, KUBA_UPPER]);
 
@@ -157,6 +168,8 @@ const KUBA_PLAN_V5_START = KUBA_PLAN_V3_START;
 // Od tego tygodnia Bartek ćwiczy to samo co Kuba. Wcześniejsze tygodnie
 // pozostają bez zmian, a bieżący i kolejne dostają nowy plan od razu.
 const BARTEK_PLAN_V2_START = new Date(2026, 10, 15, 0, 0, 0, 0).getTime();
+// Od tego samego tygodnia obowiązuje plan Kuby v6 (nowe ćwiczenia w PULL i UPPER).
+const KUBA_PLAN_V6_START = BARTEK_PLAN_V2_START;
 
 // Granice wcześniejszych zmian planu Kuby (odtworzone z historii i z danych):
 // - do 12.07.2026 obowiązywał pierwszy plan (polskie nazwy, inne ćwiczenia),
@@ -341,7 +354,7 @@ const buildKubaHistoricalPlan = (weekStart, weekData = {}) => {
 
 let DAYS = PLAN_BARTEK;
 let CURRENT_PLAN = PLAN_BARTEK;
-const APP_VERSION = "v106";
+const APP_VERSION = "v107";
 
 const getPlanByKey = (planKey) =>
     planKey === "kuba" ? PLAN_KUBA : PLAN_BARTEK;
@@ -354,7 +367,7 @@ const copyPlan = (plan) =>
 
 // Plan na dany tydzień zależy od daty jego rozpoczęcia:
 // - przed 8.11.2026: plan odtworzony historycznie,
-// - od 8.11.2026: najnowszy plan v5 (z ewentualnymi edycjami użytkownika).
+// - od 8.11.2026: najnowszy plan (v6 od 15.11.2026, z ewentualnymi edycjami użytkownika).
 const fitPlanSetsToWeek = (plan, weekData = {}) => {
     (plan || []).forEach((day) => {
         day.exercises = (day.exercises || []).map((ex, exIdx) => {
@@ -383,6 +396,9 @@ const getPlanForWeekIndex = (weekIndex, weekData = {}, planKey = currentPlanKey)
 
     if (weekStart < KUBA_PLAN_V3_START) {
         return buildKubaHistoricalPlan(weekStart, weekData);
+    }
+    if (weekStart < KUBA_PLAN_V6_START) {
+        return buildV5Plan();
     }
     return copyPlan(CURRENT_PLAN);
 };
@@ -432,6 +448,15 @@ const buildCurrentPlan = () => {
     return plan;
 };
 
+// Plan v5 zamrożony dla tygodni 8–14.11.2026. Różni się od v6 tylko dwiema
+// nazwami, ale bez tego snapshoty sprzed 15.11 dostawałyby nowe ćwiczenia.
+const buildV5Plan = () => {
+    const plan = buildCurrentPlan();
+    if (plan[1] && plan[1].exercises[5]) plan[1].exercises[5] = { ...KUBA_PULL_V5[5] };
+    if (plan[3] && plan[3].exercises[5]) plan[3].exercises[5] = { ...KUBA_UPPER_V3[5] };
+    return plan;
+};
+
 let state = {
     currentWeekIndex: 0,
     weeks: [{}],
@@ -461,6 +486,9 @@ const exerciseNameKey = (name) => {
     if (key === "smith") return "incline smith machine press";
     if (key === "rdl (sztanga)") return "rdl";
     if (key === "dragon flag (negatywy)") return "dragon flag (negatives)";
+    // v6 podmienił nazwy, ale to dalej te same sloty w historii.
+    if (key === "cable hammer curl") return "incline hammer curl";
+    if (key === "overhead cable extension") return "incline skull crushers";
     return key;
 };
 
@@ -582,7 +610,7 @@ const seedWeekFromPrevious = (prevWeek = {}, prevPlan = [], newPlan = [], curren
 
         (day.exercises || []).forEach((ex, ei) => {
             const prevIdx = (prevDay.exercises || []).findIndex(
-                (prevEx) => prevEx && prevEx.name === ex.name
+                (prevEx) => prevEx && exerciseNameKey(prevEx.name) === exerciseNameKey(ex.name)
             );
             if (prevIdx < 0) return;
 
@@ -2052,6 +2080,7 @@ const runPlanMigrations = (planKey) => {
     const hadHistoryV3 = state.migrations && state.migrations["kuba_plan_history_v3"];
     const hadRdlHam = state.migrations && state.migrations["kuba_rdl_ham_v1"];
     const hadBartekPlan = state.migrations && state.migrations["bartek_kuba_plan_v1"];
+    const hadPlanV6 = state.migrations && state.migrations["kuba_plan_v6"];
 
     if (planKey === "kuba" && !hadLegs) {
         state.weeks = (state.weeks || []).map((week) =>
@@ -2245,7 +2274,7 @@ const runPlanMigrations = (planKey) => {
     // PULL v4: [.., Incline Hammer, EZ-bar, Wrist] -> v5: [.., EZ-bar, Incline Hammer, Wrist]
     // LEGS v3: [.., Incline Hammer [SS], Calf] -> v5: [.., Hyperextension, Calf]
     if (planKey === "kuba" && state.migrations && !hadPlanV5Now) {
-        const v5Plan = buildCurrentPlan();
+        const v5Plan = buildV5Plan();
         const startIdx = state.startSunday
             ? Math.max(0, Math.floor((KUBA_PLAN_V5_START - state.startSunday) / WEEK_MS))
             : 0;
@@ -2365,6 +2394,69 @@ const runPlanMigrations = (planKey) => {
         state.migrations["bartek_kuba_plan_v1"] = true;
     }
 
+    // Plan v6 obowiązuje od 15.11.2026 dla obu profili. Indeksy ćwiczeń się
+    // nie zmieniają, więc serie i notatki zostają na swoich miejscach — podmieniamy
+    // tylko nazwy w zamrożonych snapshotach i w ewentualnych edycjach planu.
+    if (state.migrations && !hadPlanV6) {
+        const REPLACEMENTS = {
+            1: {
+                from: "Incline Hammer Curl",
+                to: { name: "Cable Hammer Curl", sets: 3, reps: "8-12", tag: "BICEPS" }
+            },
+            3: {
+                from: "Incline Skull Crushers",
+                to: { name: "Overhead Cable Extension", sets: 3, reps: "8-12", tag: "TRICEPS" }
+            }
+        };
+
+        const replaceExercise = (ex, replacement, keepStoredSets) => {
+            if (!ex || typeof ex.name !== "string") return ex;
+            if (ex.name.trim().toLowerCase() !== replacement.from.toLowerCase()) return ex;
+            return {
+                ...ex,
+                name: replacement.to.name,
+                sets: keepStoredSets
+                    ? Math.max(replacement.to.sets, Number(ex.sets) || 0)
+                    : replacement.to.sets,
+                reps: replacement.to.reps,
+                tag: replacement.to.tag
+            };
+        };
+
+        if (state.customPlan && typeof state.customPlan === "object") {
+            Object.keys(REPLACEMENTS).forEach((dayKey) => {
+                const list = state.customPlan[dayKey];
+                if (!Array.isArray(list)) return;
+                state.customPlan[dayKey] = list.map((ex) =>
+                    replaceExercise(ex, REPLACEMENTS[dayKey], false)
+                );
+            });
+        }
+
+        const startIdx = state.startSunday
+            ? Math.max(0, Math.floor((KUBA_PLAN_V6_START - state.startSunday) / WEEK_MS))
+            : Math.max(0, state.currentWeekIndex || 0);
+
+        (state.weeks || []).forEach((week, idx) => {
+            if (idx < startIdx) return;
+            const weekStart = kubaWeekStart(state.startSunday, idx);
+            if (weekStart === null || weekStart < KUBA_PLAN_V6_START) return;
+
+            const plan = state.weekPlans ? state.weekPlans[idx] : null;
+            if (!Array.isArray(plan)) return;
+
+            plan.forEach((day) => {
+                const replacement = REPLACEMENTS[day && day.id];
+                if (!replacement || !Array.isArray(day.exercises)) return;
+                day.exercises = day.exercises.map((ex) =>
+                    replaceExercise(ex, replacement, true)
+                );
+            });
+        });
+
+        state.migrations["kuba_plan_v6"] = true;
+    }
+
     if (
         state.migrations &&
         (!hadLegs ||
@@ -2378,6 +2470,7 @@ const runPlanMigrations = (planKey) => {
             !hadHistoryV3 ||
             !hadRdlHam ||
             !hadBartekPlan ||
+            !hadPlanV6 ||
             !state.migrations["reps_sets_v3"])
     ) {
         persistState();

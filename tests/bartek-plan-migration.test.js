@@ -227,7 +227,10 @@ describe("Bartek dostaje ćwiczenia Kuby od bieżącego tygodnia", () => {
             expect(plan).toContain("Dragon Flag (negatives)");
             expect(plan).toContain("Single-Arm Cable Row");
             expect(plan).toContain("Face Pull");
-            expect(plan).toContain("Incline Hammer Curl");
+            expect(plan).toContain("Cable Hammer Curl");
+            expect(plan).toContain("Overhead Cable Extension");
+            expect(plan).not.toContain("Incline Hammer Curl");
+            expect(plan).not.toContain("Incline Skull Crushers");
             expect(plan).toContain("RDL");
             expect(plan).toContain("Leg Extension");
             expect(plan).toContain("Hyperextension [SS]");
