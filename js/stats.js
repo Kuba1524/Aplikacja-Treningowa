@@ -15,6 +15,8 @@ window.StatsModule = (() => {
         if (key === "rdl (sztanga)") return "rdl";
         if (key === "dragon flag (negatywy)") return "dragon flag (negatives)";
         if (key === "machine chest press") return "supine press";
+        if (key === "cable flyes (low to high)") return "pec deck";
+        if (key === "pec dec") return "pec deck";
         return key;
     };
 

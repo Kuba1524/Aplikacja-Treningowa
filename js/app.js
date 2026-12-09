@@ -138,11 +138,11 @@ const KUBA_LEGS = [
     { name: "Hyperextension [SS]", sets: 2, reps: "10-12", tag: "HAM" },
     { name: "Calf Raises [SS]", sets: 4, reps: "10-12", tag: "CALVES" }
 ];
-const KUBA_UPPER = KUBA_UPPER_V3.map((ex, idx) =>
-    idx === 5
-        ? { name: "Overhead Cable Extension", sets: 3, reps: "8-12", tag: "TRICEPS" }
-        : { ...ex }
-);
+const KUBA_UPPER = KUBA_UPPER_V3.map((ex, idx) => {
+    if (idx === 1) return { name: "Pec Deck", sets: 3, reps: "8-12", tag: "CHEST" };
+    if (idx === 5) return { name: "Overhead Cable Extension", sets: 3, reps: "8-12", tag: "TRICEPS" };
+    return { ...ex };
+});
 
 const PLAN_KUBA = makeKubaPlan([KUBA_PUSH, KUBA_PULL, KUBA_LEGS, KUBA_UPPER]);
 
@@ -366,7 +366,7 @@ const buildKubaHistoricalPlan = (weekStart, weekData = {}) => {
 
 let DAYS = PLAN_BARTEK;
 let CURRENT_PLAN = PLAN_BARTEK;
-const APP_VERSION = "v111";
+const APP_VERSION = "v112";
 
 const getPlanByKey = (planKey) =>
     planKey === "kuba" ? PLAN_KUBA : PLAN_BARTEK;
@@ -519,6 +519,8 @@ const exerciseNameKey = (name) => {
     if (key === "cable hammer curl") return "incline hammer curl";
     if (key === "overhead cable extension") return "incline skull crushers";
     if (key === "machine chest press") return "supine press";
+    if (key === "cable flyes (low to high)") return "pec deck";
+    if (key === "pec dec") return "pec deck";
     return key;
 };
 
@@ -2113,6 +2115,7 @@ const runPlanMigrations = (planKey) => {
     const hadPlanV6 = state.migrations && state.migrations["kuba_plan_v6"];
     const hadPlanV7 = state.migrations && state.migrations["kuba_plan_v7"];
     const hadPlanV7Wide = state.migrations && state.migrations["kuba_plan_v7_wide_row"];
+    const hadPlanV7Pec = state.migrations && state.migrations["kuba_plan_v7_pec_deck"];
 
     if (planKey === "kuba" && !hadLegs) {
         state.weeks = (state.weeks || []).map((week) =>
@@ -2635,6 +2638,74 @@ const runPlanMigrations = (planKey) => {
         state.migrations["kuba_plan_v7_wide_row"] = true;
     }
 
+    // v7: Pec Deck zamiast Cable Flyes (Low to High) od bieżącego tygodnia.
+    // Indeks ćwiczenia bez zmian (UPPER e1), więc ciężar/powtórzenia zostają.
+    if (state.migrations && !hadPlanV7Pec) {
+        const renamePec = (ex) => {
+            if (!ex || typeof ex.name !== "string") return ex;
+            const k = ex.name.trim().toLowerCase();
+            if (k !== "cable flyes (low to high)" && k !== "pec dec") return ex;
+            return { ...ex, name: "Pec Deck", sets: 3, reps: "8-12", tag: "CHEST" };
+        };
+
+        if (state.customPlan && typeof state.customPlan === "object") {
+            Object.keys(state.customPlan).forEach((dayKey) => {
+                const list = state.customPlan[dayKey];
+                if (!Array.isArray(list)) return;
+                state.customPlan[dayKey] = list.map(renamePec);
+            });
+        }
+
+        const startIdx = state.startSunday
+            ? Math.max(0, Math.floor((KUBA_PLAN_V7_START - state.startSunday) / WEEK_MS))
+            : Math.max(0, state.currentWeekIndex || 0);
+
+        (state.weeks || []).forEach((week, idx) => {
+            const weekStart = kubaWeekStart(state.startSunday, idx);
+            const isV7 = weekStart !== null && weekStart >= KUBA_PLAN_V7_START && idx >= startIdx;
+
+            const plan = state.weekPlans ? state.weekPlans[idx] : null;
+            if (Array.isArray(plan) && isV7) {
+                plan.forEach((day) => {
+                    if (!day || !Array.isArray(day.exercises)) return;
+                    day.exercises = day.exercises.map(renamePec);
+                });
+            }
+
+            if (!isV7) return;
+
+            // Dopasuj snapshot do aktualnego planu v7 (Pec Deck).
+            const target = copyPlan(getPlanForWeekIndex(idx, state.weeks[idx] || {}, planKey));
+            state.weekPlans[idx] = fitPlanSetsToWeek(target, state.weeks[idx] || {});
+        });
+
+        // Notatka dla bieżącego tygodnia: poprzedni wynik z Pec Deck.
+        const curIdx = Math.max(0, state.currentWeekIndex || 0);
+        const noteKey = "d3_e1_note";
+        if (state.weeks && state.weeks[curIdx]) {
+            const existing = String(state.weeks[curIdx][noteKey] || "").trim();
+            if (!existing) state.weeks[curIdx][noteKey] = "Było: 59 kg na 9,8,8";
+        } else if (state.weeks) {
+            state.weeks[curIdx] = { ...(state.weeks[curIdx] || {}), [noteKey]: "Było: 59 kg na 9,8,8" };
+        }
+
+        // Upewnij się, że bieżący tydzień ma snapshot v7.
+        if (state.currentWeekIndex >= 0) {
+            const idx = state.currentWeekIndex;
+            if (!Array.isArray(state.weekPlans[idx]) || !state.weekPlans[idx].length) {
+                state.weekPlans[idx] = copyPlan(getPlanForWeekIndex(idx, state.weeks[idx] || {}, planKey));
+            } else {
+                const weekStart = kubaWeekStart(state.startSunday, idx);
+                if (weekStart !== null && weekStart >= KUBA_PLAN_V7_START) {
+                    const target = copyPlan(getPlanForWeekIndex(idx, state.weeks[idx] || {}, planKey));
+                    state.weekPlans[idx] = fitPlanSetsToWeek(target, state.weeks[idx] || {});
+                }
+            }
+        }
+
+        state.migrations["kuba_plan_v7_pec_deck"] = true;
+    }
+
     if (
         state.migrations &&
         (!hadLegs ||
@@ -2651,6 +2722,7 @@ const runPlanMigrations = (planKey) => {
             !hadPlanV6 ||
             !hadPlanV7 ||
             !hadPlanV7Wide ||
+            !hadPlanV7Pec ||
             !state.migrations["reps_sets_v3"])
     ) {
         persistState();
