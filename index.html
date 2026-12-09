@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8" />
-    <meta name="x-app-build" content="v112" />
+    <meta name="x-app-build" content="v113" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0e14" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -11,17 +11,17 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <title>KubaGym – aplikacja treningowa</title>
 
-    <link rel="manifest" href="manifest.json?v=112" />
-    <link rel="icon" href="favicon.ico?v=112" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=112" />
-    <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=112" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=112" />
+    <link rel="manifest" href="manifest.json?v=113" />
+    <link rel="icon" href="favicon.ico?v=113" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=113" />
+    <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png?v=113" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=113" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
 
-    <link rel="stylesheet" href="css/style.css?v=112" />
+    <link rel="stylesheet" href="css/style.css?v=113" />
     <style>
         .profile-gate {
             position: fixed;
@@ -296,13 +296,13 @@
         const db = firebase.firestore();
     </script>
 
-    <script src="js/utils.js?v=112"></script>
-    <script src="js/storage.js?v=112"></script>
-    <script src="js/stats.js?v=112"></script>
-    <script src="js/exercises-lib.js?v=112"></script>
-    <script src="js/progression.js?v=112"></script>
-    <script src="js/views.js?v=112"></script>
-    <script src="js/app.js?v=112"></script>
+    <script src="js/utils.js?v=113"></script>
+    <script src="js/storage.js?v=113"></script>
+    <script src="js/stats.js?v=113"></script>
+    <script src="js/exercises-lib.js?v=113"></script>
+    <script src="js/progression.js?v=113"></script>
+    <script src="js/views.js?v=113"></script>
+    <script src="js/app.js?v=113"></script>
     <script>
         if ('serviceWorker' in navigator) {
             let refreshing = false;
@@ -312,29 +312,31 @@
                 window.location.reload();
             });
 
-            navigator.serviceWorker.register('sw.js').then((reg) => {
-                const askRefresh = (worker) => {
-                    if (!worker || !navigator.serviceWorker.controller) return;
-                    if (worker.state === 'installed') {
-                        // nowy SW czeka/aktywował się - reload po przejęciu
-                        return;
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+                const promoteWaiting = () => {
+                    if (reg.waiting) {
+                        // Jeśli nowy SW już czeka, wymuś przejęcie.
+                        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
                     }
-                    worker.addEventListener('statechange', () => {
-                        if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-                            // skipWaiting() w SW aktywuje go; controllerchange zrobi reload
-                        }
-                    });
                 };
 
                 reg.addEventListener('updatefound', () => {
-                    askRefresh(reg.installing);
+                    const nw = reg.installing;
+                    if (!nw) return;
+                    nw.addEventListener('statechange', () => {
+                        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                            promoteWaiting();
+                        }
+                    });
                 });
 
-                // sprawdź aktualizację przy starcie i po powrocie do apki
+                promoteWaiting();
                 reg.update().catch(() => {});
                 document.addEventListener('visibilitychange', () => {
                     if (document.visibilityState === 'visible') reg.update().catch(() => {});
                 });
+                window.addEventListener('focus', () => reg.update().catch(() => {}));
+                setInterval(() => reg.update().catch(() => {}), 60 * 1000);
             }).catch(() => {});
         }
     </script>
