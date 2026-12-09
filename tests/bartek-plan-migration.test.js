@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 
 const BARTEK_ID = "user_u2x8glbug_1787607478584";
 
@@ -19,7 +19,7 @@ const oldPlan = () => [
         exercises: [
             ex("Smith", 3, "6-10", "CHEST"),
             ex("Seated Dumbbell OHP", 3, "6-10", "SHOULDER"),
-            ex("Machine Chest Press", 3, "8-10", "CHEST"),
+            ex("Supine Press", 3, "8-10", "CHEST"),
             ex("Chest Dips", 2, "6-10", "CHEST"),
             ex("Dumbbell Lateral Raises", 3, "8-12", "SHOULDER"),
             ex("Ab Wheel", 3, "8-12", "CORE"),
@@ -204,6 +204,7 @@ describe("Bartek dostaje ćwiczenia Kuby od bieżącego tygodnia", () => {
     let saved;
 
     beforeAll(async () => {
+        vi.setSystemTime(new Date(2026, 10, 16, 12, 0, 0, 0));
         setupDom();
         setupStorage();
 

@@ -9,7 +9,7 @@ const PLAN_BARTEK_V1 = [
         exercises: [
             { name: "Incline Dumbbell Press", sets: 4, reps: "6-10", tag: "CHEST" },
             { name: "Seated Dumbbell OHP", sets: 3, reps: "6-10", tag: "SHOULDER" },
-            { name: "Machine Chest Press", sets: 3, reps: "8-10", tag: "CHEST" },
+            { name: "Supine Press", sets: 3, reps: "8-10", tag: "CHEST" },
             { name: "Chest Dips", sets: 3, reps: "6-10", tag: "CHEST" },
             { name: "Dumbbell Lateral Raises", sets: 4, reps: "8-12", tag: "SHOULDER" },
             { name: "Ab Wheel", sets: 3, reps: "8-12", tag: "CORE" },
@@ -83,7 +83,7 @@ const makeKubaPlan = (days) => makePlan(PLAN_BARTEK_V1, days);
 const KUBA_PUSH_V3 = [
     { name: "Incline Smith Machine Press", sets: 3, reps: "6-8", tag: "CHEST" },
     { name: "Seated Dumbbell OHP", sets: 3, reps: "6-10", tag: "SHOULDER" },
-    { name: "Machine Chest Press", sets: 3, reps: "8-10", tag: "CHEST" },
+    { name: "Supine Press", sets: 3, reps: "8-10", tag: "CHEST" },
     { name: "Chest Dips", sets: 2, reps: "6-10", tag: "CHEST" },
     { name: "Dumbbell Lateral Raises", sets: 3, reps: "8-12", tag: "SHOULDER" },
     { name: "Ab Wheel", sets: 3, reps: "8-12", tag: "CORE" },
@@ -102,7 +102,7 @@ const KUBA_UPPER_V3 = [
 // Plan Kuby v5 (poprawka v4) obowiązywał od niedzieli 8.11.2026 do 14.11.2026.
 // PULL trzymamy jako historyczny, żeby migracja v6 mogła rozpoznać stare nazwy.
 // Od 15.11.2026 wchodzi v6: Cable Hammer Curl w PULL i Overhead Cable
-// Extension w UPPER (obydwa 3 x 8-12).
+// Extension w UPPER (obydwa 3 x 8-12). Od 6.12.2026 (v7) dochodzi Wide-Grip Row.
 const KUBA_PUSH = KUBA_PUSH_V3.map((ex) => ({ ...ex }));
 const KUBA_PULL_V5 = [
     { name: "Weighted Pull Ups", sets: 3, reps: "6-8", tag: "BACK" },
@@ -113,11 +113,21 @@ const KUBA_PULL_V5 = [
     { name: "Incline Hammer Curl", sets: 3, reps: "8-12", tag: "BICEPS" },
     { name: "Barbell Wrist Curl", sets: 3, reps: "10-15", tag: "FOREARMS" }
 ];
-const KUBA_PULL = KUBA_PULL_V5.map((ex, idx) =>
+const KUBA_PULL_V6 = KUBA_PULL_V5.map((ex, idx) =>
     idx === 5
         ? { name: "Cable Hammer Curl", sets: 3, reps: "8-12", tag: "BICEPS" }
         : { ...ex }
 );
+const KUBA_PULL = [
+    { name: "Weighted Pull Ups", sets: 3, reps: "6-8", tag: "BACK" },
+    { name: "Single-Arm Cable Row", sets: 3, reps: "8-10", tag: "BACK" },
+    { name: "Wide-Grip Row", sets: 3, reps: "8-10", tag: "BACK" },
+    { name: "Reverse Peck Deck", sets: 2, reps: "8-12", tag: "REAR" },
+    { name: "Face Pull", sets: 3, reps: "12-15", tag: "REAR" },
+    { name: "EZ-bar Reverse Curl", sets: 3, reps: "8-12", tag: "FOREARMS" },
+    { name: "Cable Hammer Curl", sets: 3, reps: "8-12", tag: "BICEPS" },
+    { name: "Barbell Wrist Curl", sets: 3, reps: "10-15", tag: "FOREARMS" }
+];
 const KUBA_LEGS = [
     { name: "RDL", sets: 3, reps: "6-10", tag: "HAM" },
     { name: "Hack Squat / Leg Press", sets: 3, reps: "6-10", tag: "QUADS" },
@@ -170,6 +180,8 @@ const KUBA_PLAN_V5_START = KUBA_PLAN_V3_START;
 const BARTEK_PLAN_V2_START = new Date(2026, 10, 15, 0, 0, 0, 0).getTime();
 // Od tego samego tygodnia obowiązuje plan Kuby v6 (nowe ćwiczenia w PULL i UPPER).
 const KUBA_PLAN_V6_START = BARTEK_PLAN_V2_START;
+// Od 6.12.2026 (niedziela): Wide-Grip Row w PULL + rename Supine Press.
+const KUBA_PLAN_V7_START = new Date(2026, 11, 6, 0, 0, 0, 0).getTime();
 
 // Granice wcześniejszych zmian planu Kuby (odtworzone z historii i z danych):
 // - do 12.07.2026 obowiązywał pierwszy plan (polskie nazwy, inne ćwiczenia),
@@ -197,7 +209,7 @@ const buildHistoricalPush = (weekStart) => {
         return [
             { name: "Incline Dumbbell Press", sets: 4, reps: "6-10", tag: "CHEST" },
             { name: "Seated Dumbbell OHP", sets: 3, reps: "6-10", tag: "SHOULDER" },
-            { name: "Machine Chest Press", sets: 3, reps: "6-10", tag: "CHEST" },
+            { name: "Supine Press", sets: 3, reps: "6-10", tag: "CHEST" },
             { name: "Rozpiętki", sets: 3, reps: "8-12", tag: "CHEST" },
             { name: "Dumbbell Lateral Raises", sets: 4, reps: "8-12", tag: "DELTS" },
             { name: "Ab Wheel", sets: 3, reps: "8-12", tag: "CORE" }
@@ -208,7 +220,7 @@ const buildHistoricalPush = (weekStart) => {
         return [
             { name: "Incline Dumbbell Press", sets: 4, reps: "6-10", tag: "CHEST" },
             { name: "Seated Dumbbell OHP", sets: 3, reps: "6-10", tag: "SHOULDER" },
-            { name: "Machine Chest Press", sets: 3, reps: "6-10", tag: "CHEST" },
+            { name: "Supine Press", sets: 3, reps: "6-10", tag: "CHEST" },
             { name: "Chest Dips", sets: 3, reps: "6-10", tag: "CHEST" },
             { name: "Dumbbell Lateral Raises", sets: 4, reps: "8-12", tag: "DELTS" },
             { name: "Ab Wheel", sets: 3, reps: "8-12", tag: "CORE" },
@@ -220,7 +232,7 @@ const buildHistoricalPush = (weekStart) => {
         return [
             { name: "Incline Dumbbell Press", sets: 4, reps: "6-10", tag: "CHEST" },
             { name: "Seated Dumbbell OHP", sets: 3, reps: "6-10", tag: "SHOULDER" },
-            { name: "Machine Chest Press", sets: 3, reps: "6-10", tag: "CHEST" },
+            { name: "Supine Press", sets: 3, reps: "6-10", tag: "CHEST" },
             { name: "Chest Dips", sets: 3, reps: "6-10", tag: "CHEST" },
             { name: "Dumbbell Lateral Raises", sets: 4, reps: "8-12", tag: "DELTS" },
             { name: "Ab Wheel", sets: 3, reps: "8-12", tag: "CORE" },
@@ -231,7 +243,7 @@ const buildHistoricalPush = (weekStart) => {
     return [
         { name: "Incline Smith Machine Press", sets: 3, reps: "6-8", tag: "CHEST" },
         { name: "Seated Dumbbell OHP", sets: 3, reps: "6-10", tag: "SHOULDER" },
-        { name: "Machine Chest Press", sets: 3, reps: "8-10", tag: "CHEST" },
+        { name: "Supine Press", sets: 3, reps: "8-10", tag: "CHEST" },
         { name: "Chest Dips", sets: 3, reps: "6-10", tag: "CHEST" },
         { name: "Dumbbell Lateral Raises", sets: 4, reps: "8-12", tag: "SHOULDER" },
         { name: "Ab Wheel", sets: 3, reps: "8-12", tag: "CORE" },
@@ -354,7 +366,7 @@ const buildKubaHistoricalPlan = (weekStart, weekData = {}) => {
 
 let DAYS = PLAN_BARTEK;
 let CURRENT_PLAN = PLAN_BARTEK;
-const APP_VERSION = "v107";
+const APP_VERSION = "v108";
 
 const getPlanByKey = (planKey) =>
     planKey === "kuba" ? PLAN_KUBA : PLAN_BARTEK;
@@ -389,6 +401,9 @@ const getPlanForWeekIndex = (weekIndex, weekData = {}, planKey = currentPlanKey)
         if (weekStart < BARTEK_PLAN_V2_START) {
             return copyPlan(PLAN_BARTEK_V1);
         }
+        if (weekStart < KUBA_PLAN_V7_START) {
+            return buildV6Plan();
+        }
         return copyPlan(CURRENT_PLAN);
     }
 
@@ -399,6 +414,9 @@ const getPlanForWeekIndex = (weekIndex, weekData = {}, planKey = currentPlanKey)
     }
     if (weekStart < KUBA_PLAN_V6_START) {
         return buildV5Plan();
+    }
+    if (weekStart < KUBA_PLAN_V7_START) {
+        return buildV6Plan();
     }
     return copyPlan(CURRENT_PLAN);
 };
@@ -448,12 +466,23 @@ const buildCurrentPlan = () => {
     return plan;
 };
 
-// Plan v5 zamrożony dla tygodni 8–14.11.2026. Różni się od v6 tylko dwiema
-// nazwami, ale bez tego snapshoty sprzed 15.11 dostawałyby nowe ćwiczenia.
+// Plan v5 zamrożony dla tygodni 8–14.11.2026.
 const buildV5Plan = () => {
-    const plan = buildCurrentPlan();
-    if (plan[1] && plan[1].exercises[5]) plan[1].exercises[5] = { ...KUBA_PULL_V5[5] };
-    if (plan[3] && plan[3].exercises[5]) plan[3].exercises[5] = { ...KUBA_UPPER_V3[5] };
+    const plan = copyPlan(getPlanByKey(currentPlanKey));
+    plan[1].exercises = KUBA_PULL_V5.map((ex) => ({ ...ex }));
+    plan[3].exercises = KUBA_UPPER_V3.map((ex) => ({ ...ex }));
+    return plan;
+};
+
+// Plan v6 zamrożony dla tygodni 15.11–5.12.2026 (przed Wide-Grip Row).
+const buildV6Plan = () => {
+    const plan = copyPlan(getPlanByKey(currentPlanKey));
+    plan[1].exercises = KUBA_PULL_V6.map((ex) => ({ ...ex }));
+    plan[3].exercises = KUBA_UPPER_V3.map((ex, idx) =>
+        idx === 5
+            ? { name: "Overhead Cable Extension", sets: 3, reps: "8-12", tag: "TRICEPS" }
+            : { ...ex }
+    );
     return plan;
 };
 
@@ -489,6 +518,7 @@ const exerciseNameKey = (name) => {
     // v6 podmienił nazwy, ale to dalej te same sloty w historii.
     if (key === "cable hammer curl") return "incline hammer curl";
     if (key === "overhead cable extension") return "incline skull crushers";
+    if (key === "machine chest press") return "supine press";
     return key;
 };
 
@@ -2081,6 +2111,7 @@ const runPlanMigrations = (planKey) => {
     const hadRdlHam = state.migrations && state.migrations["kuba_rdl_ham_v1"];
     const hadBartekPlan = state.migrations && state.migrations["bartek_kuba_plan_v1"];
     const hadPlanV6 = state.migrations && state.migrations["kuba_plan_v6"];
+    const hadPlanV7 = state.migrations && state.migrations["kuba_plan_v7"];
 
     if (planKey === "kuba" && !hadLegs) {
         state.weeks = (state.weeks || []).map((week) =>
@@ -2362,7 +2393,6 @@ const runPlanMigrations = (planKey) => {
 
         const oldPlan = copyPlan(PLAN_BARTEK_V1);
         applyCustomPlanTo(oldPlan);
-        const newPlan = copyPlan(PLAN_BARTEK);
         const startIdx = state.startSunday
             ? Math.max(0, Math.floor((BARTEK_PLAN_V2_START - state.startSunday) / WEEK_MS))
             : Math.max(0, state.currentWeekIndex || 0);
@@ -2383,10 +2413,11 @@ const runPlanMigrations = (planKey) => {
                 Array.isArray(state.weekPlans[idx]) && state.weekPlans[idx].length
                     ? state.weekPlans[idx]
                     : oldPlan;
-            const remapped = remapWeekToPlan(weekData, oldWeekPlan, newPlan);
+            const targetPlan = copyPlan(getPlanForWeekIndex(idx, weekData, "bartek"));
+            const remapped = remapWeekToPlan(weekData, oldWeekPlan, targetPlan);
 
             state.weeks[idx] = remapped;
-            state.weekPlans[idx] = fitPlanSetsToWeek(copyPlan(newPlan), remapped);
+            state.weekPlans[idx] = fitPlanSetsToWeek(copyPlan(targetPlan), remapped);
         });
 
         // Stare ręczne edycje planu Bartka nie mogą przesłonić planu Kuby.
@@ -2457,6 +2488,92 @@ const runPlanMigrations = (planKey) => {
         state.migrations["kuba_plan_v6"] = true;
     }
 
+    // Plan v7 (od 6.12.2026): rename Machine Chest Press -> Supine Press
+    // oraz Wide-Grip Row w PULL po Single-Arm Cable Row. Serie zostają na
+    // swoich miejscach; nowe ćwiczenie dostaje pusty slot.
+    if (state.migrations && !hadPlanV7) {
+        const renamePress = (ex) => {
+            if (!ex || typeof ex.name !== "string") return ex;
+            if (ex.name.trim().toLowerCase() !== "machine chest press") return ex;
+            return { ...ex, name: "Supine Press" };
+        };
+
+        if (state.customPlan && typeof state.customPlan === "object") {
+            Object.keys(state.customPlan).forEach((dayKey) => {
+                const list = state.customPlan[dayKey];
+                if (!Array.isArray(list)) return;
+                let next = list.map(renamePress);
+                if (Number(dayKey) === 1) {
+                    const hasWide = next.some((ex) => (ex?.name || "").trim().toLowerCase() === "wide-grip row");
+                    const anchor = next.findIndex((ex) => (ex?.name || "").trim().toLowerCase() === "single-arm cable row");
+                    if (!hasWide && anchor >= 0) {
+                        next = [
+                            ...next.slice(0, anchor + 1),
+                            { name: "Wide-Grip Row", sets: 3, reps: "8-10", tag: "BACK" },
+                            ...next.slice(anchor + 1)
+                        ];
+                    }
+                }
+                state.customPlan[dayKey] = next;
+            });
+        }
+
+        const startIdx = state.startSunday
+            ? Math.max(0, Math.floor((KUBA_PLAN_V7_START - state.startSunday) / WEEK_MS))
+            : Math.max(0, state.currentWeekIndex || 0);
+
+        (state.weeks || []).forEach((week, idx) => {
+            const plan = state.weekPlans ? state.weekPlans[idx] : null;
+            if (Array.isArray(plan)) {
+                plan.forEach((day) => {
+                    if (!day || !Array.isArray(day.exercises)) return;
+                    day.exercises = day.exercises.map(renamePress);
+                });
+            }
+
+            const weekStart = kubaWeekStart(state.startSunday, idx);
+            if (weekStart === null || weekStart < KUBA_PLAN_V7_START) return;
+            if (idx < startIdx) return;
+
+            let weekData = week || {};
+            const pullPlan = plan && plan[1] && Array.isArray(plan[1].exercises) ? plan[1].exercises : null;
+            const hasWide = pullPlan
+                ? pullPlan.some((ex) => (ex?.name || "").trim().toLowerCase() === "wide-grip row")
+                : false;
+
+            if (!hasWide) {
+                // Wstawiamy Wide-Grip Row na indeks 2 w dniu PULL (dayId=1).
+                weekData = window.Utils.reorderDayLogs(weekData, 1, [0, 1, null, 2, 3, 4, 5, 6, 7, 8, 9]);
+                state.weeks[idx] = weekData;
+                if (Array.isArray(plan) && plan[1] && Array.isArray(plan[1].exercises)) {
+                    const exs = plan[1].exercises;
+                    const anchor = exs.findIndex((ex) => (ex?.name || "").trim().toLowerCase() === "single-arm cable row");
+                    if (anchor >= 0) {
+                        plan[1].exercises = [
+                            ...exs.slice(0, anchor + 1),
+                            { name: "Wide-Grip Row", sets: 3, reps: "8-10", tag: "BACK" },
+                            ...exs.slice(anchor + 1)
+                        ];
+                    }
+                }
+            }
+
+            // Dopasuj snapshot do aktualnego planu v7 (zachowując większe liczniki serii).
+            const target = copyPlan(getPlanForWeekIndex(idx, state.weeks[idx] || {}, planKey));
+            state.weekPlans[idx] = fitPlanSetsToWeek(target, state.weeks[idx] || {});
+        });
+
+        // Upewnij się, że bieżący tydzień ma snapshot v7 nawet jeśli brakował.
+        if (state.currentWeekIndex >= 0) {
+            const idx = state.currentWeekIndex;
+            if (!Array.isArray(state.weekPlans[idx]) || !state.weekPlans[idx].length) {
+                state.weekPlans[idx] = copyPlan(getPlanForWeekIndex(idx, state.weeks[idx] || {}, planKey));
+            }
+        }
+
+        state.migrations["kuba_plan_v7"] = true;
+    }
+
     if (
         state.migrations &&
         (!hadLegs ||
@@ -2471,6 +2588,7 @@ const runPlanMigrations = (planKey) => {
             !hadRdlHam ||
             !hadBartekPlan ||
             !hadPlanV6 ||
+            !hadPlanV7 ||
             !state.migrations["reps_sets_v3"])
     ) {
         persistState();

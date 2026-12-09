@@ -451,9 +451,14 @@ describe("historyczny plan Kuby per tydzień", () => {
         expect(saved.migrations.kuba_plan_v5).toBe(true);
         expect(saved.migrations.kuba_plan_v5_now).toBe(true);
         expect(saved.migrations.kuba_plan_v6).toBe(true);
-        expect(saved.customPlan[1][4].name).toBe("EZ-bar Reverse Curl");
-        expect(saved.customPlan[1][5].name).toBe("Cable Hammer Curl");
-        expect(saved.customPlan[1][5].reps).toBe("8-12");
+        expect(saved.migrations.kuba_plan_v7).toBe(true);
+        // v7: Wide-Grip Row dochodzi po Single-Arm Cable Row.
+        expect(saved.customPlan[1][2].name).toBe("Wide-Grip Row");
+        expect(saved.customPlan[1][2].sets).toBe(3);
+        expect(saved.customPlan[1][2].reps).toBe("8-10");
+        expect(saved.customPlan[1][5].name).toBe("EZ-bar Reverse Curl");
+        expect(saved.customPlan[1][6].name).toBe("Cable Hammer Curl");
+        expect(saved.customPlan[1][6].reps).toBe("8-12");
         expect(saved.customPlan[2].map((ex) => ex.name)).toContain("Hyperextension [SS]");
         expect(saved.customPlan[2].map((ex) => ex.name)).not.toContain("Incline Hammer Curl [SS]");
 

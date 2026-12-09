@@ -89,6 +89,8 @@ const setupStorage = () => {
             kuba_plan_v4: true,
             kuba_plan_v5: true,
             kuba_plan_v5_now: true,
+            kuba_plan_v6: true,
+            kuba_plan_v7: true,
             kuba_plan_history_v1: true,
             kuba_plan_history_v2: true,
             reps_sets_v3: true,

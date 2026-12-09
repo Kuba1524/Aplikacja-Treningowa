@@ -14,6 +14,7 @@ window.StatsModule = (() => {
         if (key === "smith") return "incline smith machine press";
         if (key === "rdl (sztanga)") return "rdl";
         if (key === "dragon flag (negatywy)") return "dragon flag (negatives)";
+        if (key === "machine chest press") return "supine press";
         return key;
     };
 
