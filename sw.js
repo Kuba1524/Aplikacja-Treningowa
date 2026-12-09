@@ -1,16 +1,16 @@
-const CACHE_NAME = "kubagym-v113";
+const CACHE_NAME = "kubagym-v114";
 const urlsToCache = [
     "/Aplikacja-Treningowa/",
     "/Aplikacja-Treningowa/index.html",
-    "/Aplikacja-Treningowa/css/style.css?v=113",
-    "/Aplikacja-Treningowa/js/utils.js?v=113",
-    "/Aplikacja-Treningowa/js/storage.js?v=113",
-    "/Aplikacja-Treningowa/js/stats.js?v=113",
-    "/Aplikacja-Treningowa/js/exercises-lib.js?v=113",
-    "/Aplikacja-Treningowa/js/progression.js?v=113",
-    "/Aplikacja-Treningowa/js/views.js?v=113",
-    "/Aplikacja-Treningowa/js/app.js?v=113",
-    "/Aplikacja-Treningowa/manifest.json?v=113",
+    "/Aplikacja-Treningowa/css/style.css?v=114",
+    "/Aplikacja-Treningowa/js/utils.js?v=114",
+    "/Aplikacja-Treningowa/js/storage.js?v=114",
+    "/Aplikacja-Treningowa/js/stats.js?v=114",
+    "/Aplikacja-Treningowa/js/exercises-lib.js?v=114",
+    "/Aplikacja-Treningowa/js/progression.js?v=114",
+    "/Aplikacja-Treningowa/js/views.js?v=114",
+    "/Aplikacja-Treningowa/js/app.js?v=114",
+    "/Aplikacja-Treningowa/manifest.json?v=114",
     "/Aplikacja-Treningowa/favicon.ico",
     "/Aplikacja-Treningowa/apple-touch-icon.png",
     "/Aplikacja-Treningowa/favicon-32x32.png",
@@ -51,8 +51,22 @@ self.addEventListener("message", (event) => {
 self.addEventListener("fetch", (event) => {
     if (event.request.method !== "GET") return;
 
+    const url = new URL(event.request.url);
+    const isNavigation = event.request.mode === "navigate";
+    const isAppShell =
+        isNavigation ||
+        url.pathname.endsWith(".html") ||
+        url.pathname.endsWith("/sw.js") ||
+        url.pathname.endsWith(".js") ||
+        url.pathname.endsWith(".css") ||
+        url.pathname.endsWith(".json");
+
+    const networkRequest = isAppShell
+        ? new Request(event.request, { cache: "reload" })
+        : event.request;
+
     event.respondWith(
-        fetch(event.request)
+        fetch(networkRequest)
             .then((response) => {
                 if (!response || response.status !== 200 || response.type !== "basic") {
                     return response;

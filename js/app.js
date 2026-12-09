@@ -366,7 +366,7 @@ const buildKubaHistoricalPlan = (weekStart, weekData = {}) => {
 
 let DAYS = PLAN_BARTEK;
 let CURRENT_PLAN = PLAN_BARTEK;
-const APP_VERSION = "v113";
+const APP_VERSION = "v114";
 
 const getPlanByKey = (planKey) =>
     planKey === "kuba" ? PLAN_KUBA : PLAN_BARTEK;
@@ -3437,6 +3437,22 @@ initApp();
 
 const versionEl = document.getElementById("app-version");
 if (versionEl) versionEl.textContent = `Wersja: ${APP_VERSION}`;
+
+    window.forceAppUpdate = async function () {
+        try {
+            if ("serviceWorker" in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map((r) => r.unregister()));
+            }
+            if (window.caches) {
+                const names = await caches.keys();
+                await Promise.all(names.map((n) => caches.delete(n)));
+            }
+        } catch (_) {
+            // fallback: hard reload
+        }
+        window.location.replace(window.location.pathname + "?update=" + Date.now());
+    };
 window.APP_VERSION = APP_VERSION;
 
 window.addRestTime = addRestTime;
