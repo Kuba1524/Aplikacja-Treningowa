@@ -366,7 +366,7 @@ const buildKubaHistoricalPlan = (weekStart, weekData = {}) => {
 
 let DAYS = PLAN_BARTEK;
 let CURRENT_PLAN = PLAN_BARTEK;
-const APP_VERSION = "v110";
+const APP_VERSION = "v111";
 
 const getPlanByKey = (planKey) =>
     planKey === "kuba" ? PLAN_KUBA : PLAN_BARTEK;
@@ -2112,6 +2112,7 @@ const runPlanMigrations = (planKey) => {
     const hadBartekPlan = state.migrations && state.migrations["bartek_kuba_plan_v1"];
     const hadPlanV6 = state.migrations && state.migrations["kuba_plan_v6"];
     const hadPlanV7 = state.migrations && state.migrations["kuba_plan_v7"];
+    const hadPlanV7Wide = state.migrations && state.migrations["kuba_plan_v7_wide_row"];
 
     if (planKey === "kuba" && !hadLegs) {
         state.weeks = (state.weeks || []).map((week) =>
@@ -2574,6 +2575,66 @@ const runPlanMigrations = (planKey) => {
         state.migrations["kuba_plan_v7"] = true;
     }
 
+    // Naprawa v7: jeśli migracja oznaczyła się jako zrobiona, ale snapshot
+    // bieżącego/przyszłego tygodnia nadal nie ma Wide-Grip Row, dołóż go.
+    if (state.migrations && !hadPlanV7Wide) {
+        if (state.customPlan && typeof state.customPlan === "object") {
+            Object.keys(state.customPlan).forEach((dayKey) => {
+                const list = state.customPlan[dayKey];
+                if (!Array.isArray(list) || Number(dayKey) !== 1) return;
+                const hasWide = list.some((ex) => (ex?.name || "").trim().toLowerCase() === "wide-grip row");
+                const anchor = list.findIndex((ex) => (ex?.name || "").trim().toLowerCase() === "single-arm cable row");
+                if (!hasWide && anchor >= 0) {
+                    state.customPlan[dayKey] = [
+                        ...list.slice(0, anchor + 1),
+                        { name: "Wide-Grip Row", sets: 3, reps: "8-10", tag: "BACK" },
+                        ...list.slice(anchor + 1)
+                    ];
+                }
+            });
+        }
+
+        const startIdx = state.startSunday
+            ? Math.max(0, Math.floor((KUBA_PLAN_V7_START - state.startSunday) / WEEK_MS))
+            : Math.max(0, state.currentWeekIndex || 0);
+
+        (state.weeks || []).forEach((week, idx) => {
+            const weekStart = kubaWeekStart(state.startSunday, idx);
+            if (idx < startIdx && (weekStart === null || weekStart < KUBA_PLAN_V7_START)) return;
+            if (weekStart !== null && weekStart < KUBA_PLAN_V7_START) return;
+
+            const plan = state.weekPlans ? state.weekPlans[idx] : null;
+            const pullPlan = plan && plan[1] && Array.isArray(plan[1].exercises) ? plan[1].exercises : null;
+            const hasWide = pullPlan
+                ? pullPlan.some((ex) => (ex?.name || "").trim().toLowerCase() === "wide-grip row")
+                : false;
+            if (hasWide) return;
+
+            const weekData = week || {};
+            state.weeks[idx] = window.Utils.reorderDayLogs(weekData, 1, [0, 1, null, 2, 3, 4, 5, 6, 7, 8, 9]);
+            const target = copyPlan(getPlanForWeekIndex(idx, state.weeks[idx] || {}, planKey));
+            state.weekPlans[idx] = fitPlanSetsToWeek(target, state.weeks[idx] || {});
+        });
+
+        // Wymuś aktualny snapshot bieżącego tygodnia na v7.
+        const curIdx = Math.max(0, state.currentWeekIndex || 0);
+        const curStart = kubaWeekStart(state.startSunday, curIdx);
+        if (curStart !== null && curStart >= KUBA_PLAN_V7_START) {
+            const target = copyPlan(getPlanForWeekIndex(curIdx, state.weeks[curIdx] || {}, planKey));
+            const hasWide = ((target[1] || {}).exercises || []).some((ex) => (ex?.name || "").trim().toLowerCase() === "wide-grip row");
+            if (hasWide) {
+                const curPlan = state.weekPlans ? state.weekPlans[curIdx] : null;
+                const curHasWide = curPlan && curPlan[1] && (curPlan[1].exercises || []).some((ex) => (ex?.name || "").trim().toLowerCase() === "wide-grip row");
+                if (!curHasWide) {
+                    state.weeks[curIdx] = window.Utils.reorderDayLogs(state.weeks[curIdx] || {}, 1, [0, 1, null, 2, 3, 4, 5, 6, 7, 8, 9]);
+                    state.weekPlans[curIdx] = fitPlanSetsToWeek(copyPlan(target), state.weeks[curIdx] || {});
+                }
+            }
+        }
+
+        state.migrations["kuba_plan_v7_wide_row"] = true;
+    }
+
     if (
         state.migrations &&
         (!hadLegs ||
@@ -2589,6 +2650,7 @@ const runPlanMigrations = (planKey) => {
             !hadBartekPlan ||
             !hadPlanV6 ||
             !hadPlanV7 ||
+            !hadPlanV7Wide ||
             !state.migrations["reps_sets_v3"])
     ) {
         persistState();
